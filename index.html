@@ -66,6 +66,10 @@ h2{font-size:clamp(34px,5vw,48px);margin-bottom:16px}
 .gtog button[aria-pressed=true]{background:#7d0c1e;color:#fff8ef}
 .gstep{display:flex;align-items:center;justify-content:center;gap:12px;margin-bottom:14px}
 .gstep[hidden]{display:none}
+.gstep{flex-direction:column;align-items:stretch;gap:6px}
+.glab{font-weight:600;font-size:15px}
+.gnombres{font:600 16px Fredoka,system-ui,sans-serif;padding:10px 14px;border-radius:12px;border:2px solid #7d0c1e;background:#fff8ef;color:#2a1a14;width:100%;box-sizing:border-box}
+.gnombres:focus-visible{outline:3px solid #ffcf4a;outline-offset:2px}
 .step{width:46px;height:46px;border-radius:50%;border:2px solid #7d0c1e;background:#fff;color:#7d0c1e;font:700 24px/1 Fredoka,sans-serif;cursor:pointer}
 .gnum{font-weight:600;font-size:17px}
 .gtot{margin:6px 0 0;padding-top:12px;border-top:1px solid #7d0c1e;font-size:19px;font-weight:600}
@@ -377,9 +381,8 @@ footer{background:var(--deep);text-align:center;font-size:15px}
           <button type="button" id="gsi" aria-pressed="false">Sí</button>
         </div>
         <div id="gstep" class="gstep" hidden>
-          <button type="button" class="step" id="gminus" aria-label="Quitar un invitado">−</button>
-          <span class="gnum"><span id="gnum">1</span> invitado(s)</span>
-          <button type="button" class="step" id="gplus" aria-label="Agregar un invitado">+</button>
+          <label class="glab" for="gnombres">Nombre del invitado (si son varios, sepáralos con coma)</label>
+          <input type="text" id="gnombres" class="gnombres" maxlength="120" autocomplete="off" placeholder="Ej. Ana Pérez">
         </div>
       </div>
       <p class="gtot">Seremos <strong id="gtot">8</strong> personas en total</p>
@@ -461,11 +464,12 @@ footer{background:var(--deep);text-align:center;font-size:15px}
   let n=0, who=null, locked=false;
   const $=id=>document.getElementById(id);
   const names=[...document.querySelectorAll('.gname')];
-  const after=$('gafter'),step=$('gstep'),num=$('gnum'),tot=$('gtot'),msg=$('gmsg'),conf=$('gconf'),yes=$('gsi'),no=$('gno'),who_el=$('gwho');
-  const draw=()=>{num.textContent=n;tot.textContent=8+n};
+  const after=$('gafter'),step=$('gstep'),inp=$('gnombres'),tot=$('gtot'),msg=$('gmsg'),conf=$('gconf'),yes=$('gsi'),no=$('gno'),who_el=$('gwho');
+  const lista=()=>inp.value.split(',').map(x=>x.trim()).filter(Boolean).slice(0,10);
+  const draw=()=>{tot.textContent=8+n};
   const setGuests=on=>{
     yes.setAttribute('aria-pressed',on);no.setAttribute('aria-pressed',!on);
-    step.hidden=!on; n=on?Math.max(n,1):0; draw();
+    step.hidden=!on; if(!on)inp.value=''; n=on?lista().length:0; draw();
   };
   names.forEach(b=>b.addEventListener('click',()=>{
     if(locked)return;
@@ -476,15 +480,15 @@ footer{background:var(--deep);text-align:center;font-size:15px}
   }));
   yes.addEventListener('click',()=>{if(!locked)setGuests(true)});
   no.addEventListener('click',()=>{if(!locked)setGuests(false)});
-  $('gminus').addEventListener('click',()=>{if(!locked&&n>1){n--;draw()}});
-  $('gplus').addEventListener('click',()=>{if(!locked&&n<10){n++;draw()}});
+  inp.addEventListener('input',()=>{if(!locked){n=lista().length;draw()}});
   conf.addEventListener('click',()=>{
     if(!who){msg.textContent='Primero toca tu nombre.';return}
+    if(!locked && yes.getAttribute('aria-pressed')==='true' && n===0){msg.textContent='Escribe el nombre del invitado que vas a llevar.';return}
     locked=!locked;
     names.forEach(b=>b.disabled=locked);
-    [yes,no,$('gminus'),$('gplus')].forEach(b=>b.disabled=locked);
+    [yes,no,inp].forEach(b=>b.disabled=locked);
     conf.textContent=locked?'Cambiar':'Confirmar';
-    const text=locked?('¡Confirmado, '+who+'! Seremos '+(8+n)+' personas'+(n?' ('+n+' invitado'+(n>1?'s':'')+')':'')+' en la Cena Amena, lunes 4 de enero a las 6:00 pm.'):'';
+    const text=locked?('¡Confirmado, '+who+'! Seremos '+(8+n)+' personas'+(n?' (con '+lista().join(', ')+')':'')+' en la Cena Amena, lunes 4 de enero a las 6:00 pm.'):'';
     msg.textContent=text;
     const wa=$('gwa');
     if(locked){wa.href='https://wa.me/?text='+encodeURIComponent(text);wa.hidden=false}else{wa.hidden=true}
